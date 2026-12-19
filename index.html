@@ -19,7 +19,7 @@
   --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
+html,body{height:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
   background:radial-gradient(ellipse at 50% 30%,#274a59 0%,#153542 55%,#0d2029 100%);overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -30,11 +30,14 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 <style>
 .scene{position:relative;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;perspective:1700px;perspective-origin:50% 30%;overflow:hidden}
 .snow{position:absolute;inset:0;pointer-events:none;z-index:1}
-.flake{position:absolute;top:-10vh;left:var(--l);width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,255,255,var(--o));filter:blur(var(--b));animation:fall var(--d) linear var(--dl) infinite}
+.flake{position:absolute;top:-10vh;left:var(--l);width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,255,255,var(--o));will-change:transform;animation:fall var(--d) linear var(--dl) infinite}
 @keyframes fall{to{transform:translate3d(var(--x),115vh,0)}}
 .table{position:relative;width:var(--w);height:var(--h);transform-style:preserve-3d;z-index:3;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
 .table:focus-visible .bottom .inside{outline:3px solid rgba(255,255,255,.8);outline-offset:6px}
-.sh{position:absolute;left:3%;right:3%;background:rgba(0,0,0,.32);filter:blur(22px);transform:translateZ(-6px);border-radius:18px}
+.sh{position:absolute;left:-4%;right:-4%;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,.18) 60%,transparent);transform:translateZ(-6px)}
+.table.flat,.table.flat .half{transform-style:flat}
+.table.flat .cover{visibility:hidden}
+.full{will-change:opacity}
 .sh.b{top:52%;bottom:-2%} .sh.t{top:2%;bottom:48%;opacity:0}
 .half{position:absolute;left:0;width:100%;height:var(--half);transform-style:preserve-3d}
 .bottom{top:var(--half)}
@@ -135,7 +138,7 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 .tl li.on::before{background:var(--red)!important;border-color:var(--red);box-shadow:0 0 0 calc(var(--u)*.8) rgba(169,33,45,.15)!important}
 .tl li.on b{color:var(--red)}
 .tl li{cursor:pointer;outline:none}
-.tl li:hover b{color:var(--red)}
+@media (hover:hover){.tl li:hover b{color:var(--red)}}
 .tl li:focus-visible b{outline:2px solid var(--red);outline-offset:2px}
 .tl li.on:not(:last-child)::after{content:"";position:absolute;left:calc(var(--u)*12.55);width:calc(var(--u)*1.8);top:calc(var(--u)*3.3);height:calc(var(--pitch,32px) - var(--u)*2.9);
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8'%3E%3Cpath d='M1.5 1.5 5 5.5 8.5 1.5' fill='none' stroke='%23A9212D' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 0/100% calc(var(--u)*1.45) repeat-y,var(--paper);
@@ -177,8 +180,8 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 
   // neve
   const rnd = (a, b) => a + Math.random() * (b - a);
-  $('snow').innerHTML = Array.from({length: 60}, () =>
-    `<span class="flake" style="--l:${rnd(0,100).toFixed(1)}%;--s:${rnd(2.5,8).toFixed(1)}px;--o:${rnd(.2,.6).toFixed(2)};--b:${rnd(0,1).toFixed(1)}px;--d:${rnd(14,26).toFixed(1)}s;--dl:${rnd(-26,0).toFixed(1)}s;--x:${rnd(-90,90).toFixed(0)}px"></span>`
+  $('snow').innerHTML = Array.from({length: innerWidth < 700 ? 28 : 45}, () =>
+    `<span class="flake" style="--l:${rnd(0,100).toFixed(1)}%;--s:${rnd(2.5,8).toFixed(1)}px;--o:${rnd(.2,.6).toFixed(2)};--d:${rnd(14,26).toFixed(1)}s;--dl:${rnd(-26,0).toFixed(1)}s;--x:${rnd(-90,90).toFixed(0)}px"></span>`
   ).join('');
 
   let open = false, anim = null, current = CLOSED;
@@ -188,9 +191,12 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
     current = a;
     const c = a / CLOSED;                     // 1 = chiuso, 0 = aperto
     // da chiuso il biglietto è centrato e appena inclinato sul "tavolo"; aperto si raddrizza
-    table.style.transform = `translateY(calc(var(--half) * ${(-0.5 * c).toFixed(4)})) rotateX(${(12 * c).toFixed(2)}deg)`;
+    // biglietto completamente aperto: niente 3D, è un normale livello piatto (molto più fluido su iPhone)
+    const flat = a <= 0.01;
+    table.classList.toggle('flat', flat);
+    table.style.transform = flat ? 'none' : `translateY(calc(var(--half) * ${(-0.5 * c).toFixed(4)})) rotateX(${(12 * c).toFixed(2)}deg)`;
     hint.style.transform = `translateY(calc(var(--half) * ${(-0.5 * c).toFixed(4)}))`;
-    flap.style.transform = `translateZ(1.5px) rotateX(${-a}deg)`;
+    flap.style.transform = flat ? 'none' : `translateZ(1.5px) rotateX(${-a}deg)`;
     const r = a * Math.PI / 180;
     shadeInside.style.opacity = (Math.sin(r) * .26 + (a > 65 ? Math.min(.12, (a - 65) / 700) : 0)).toFixed(3);
     shadeCover.style.opacity = (a > 90 ? Math.sin(r) * .3 : .2).toFixed(3);
@@ -244,6 +250,8 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
   const srcs = [slices[0], photos.dataset.malga, photos.dataset.cabin, slices[2], slices[1]];
   const pos = ['50% 55%', '50% 45%', '60% 12%', '45% 62%', '50% 45%'];
   const layers = srcs.map((u, i) => { const d = document.createElement('div'); d.className = 'full'; d.innerHTML = `<img alt="" src="${u}" style="object-position:${pos[i]}">`; photos.appendChild(d); return d; });
+  // decodifica subito le foto, così il passaggio da una all'altra non scatta
+  photos.querySelectorAll('img').forEach(im => im.decode && im.decode().catch(() => {}));
   // tappa -> foto (null = le tre foto oblique)
   const plan = [null, 0, 1, 2, 3, 4, null];
   let step = -1;
